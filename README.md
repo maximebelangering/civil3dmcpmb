@@ -94,3 +94,64 @@ flowchart LR
 | `get_selected_civil_objects_info`  | Gets basic properties of currently selected Civil 3D objects. Can limit the number of returned objects.    |
 | `create_cogo_point`                | Creates a new COGO (Coordinate Geometry) point in the Civil 3D drawing.                                    |
 | `create_line_segment`              | Creates a simple line segment in the Civil 3D drawing.                                                     |
+
+## Agent ingénieur civil
+
+En plus du serveur MCP, ce dépôt contient un agent Claude Code spécialisé en génie civil et
+infrastructures municipales (Québec). Le serveur MCP donne les *mains* dans Civil 3D ; l'agent
+donne le *raisonnement d'ingénierie*.
+
+### Invocation
+
+Dans une session Claude Code ouverte sur ce dépôt :
+
+```
+@ingenieur-civil vérifie la capacité d'une conduite pluviale de 375 mm à 0,8 % de pente
+```
+
+### Contenu
+
+```
+.claude/
+├── agents/ingenieur-civil.md              rôle, principes, format de réponse, garde-fous
+└── skills/genie-civil-qc/
+    ├── SKILL.md                           méthodes transversales et routage
+    ├── references/                        11 fiches de domaine, chargées à la demande
+    │   ├── hydraulique.md   hydrologie.md   reseaux.md      drainage-gep.md
+    │   ├── chaussees.md     civil3d.md      pcswmm.md       plans-devis.md
+    │   └── appels-offres.md communications.md               automatisation.md
+    └── scripts/hydro.py                   calculs exécutables (Manning, rationnelle, etc.)
+```
+
+L'agent est configuré en **analyse, documentation et calcul** : il ne modifie pas le dépôt et
+n'appelle pas les outils MCP Civil 3D. Il produit ses livrables (notes techniques, matrices de
+revue, tableaux comparatifs) dans sa réponse.
+
+### Module de calcul
+
+`scripts/hydro.py` n'a aucune dépendance externe et rend la vérification de calcul réellement
+exécutée plutôt qu'estimée :
+
+```bash
+python3 .claude/skills/genie-civil-qc/scripts/hydro.py --aide   # fonctions disponibles
+python3 .claude/skills/genie-civil-qc/scripts/hydro.py          # suite de validation
+```
+
+Il couvre Manning, la géométrie de conduite circulaire, la hauteur normale par bissection, les
+capacités à pleine section et maximale, la méthode rationnelle, le coefficient pondéré, Kirpich,
+les orifices, les déversoirs et le volume de rétention préliminaire.
+
+### Étendre les connaissances
+
+Ajouter un fichier dans `references/` et l'inscrire dans les tables de routage de
+`.claude/agents/ingenieur-civil.md` (§12) et de `.claude/skills/genie-civil-qc/SKILL.md`.
+
+### Portée et limites
+
+Les fiches contiennent des **formules, des paramètres à vérifier et des questions à poser** —
+elles ne contiennent **aucune valeur seuil réglementaire** (pente minimale, vitesse
+d'auto-curage, couverture, récurrence de conception). Ces valeurs viennent du devis du projet ou
+des critères de l'autorité compétente.
+
+L'agent est un **assistant technique**, pas un signataire : la décision finale et la validation
+professionnelle reviennent à l'ingénieur responsable du projet.
